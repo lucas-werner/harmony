@@ -145,13 +145,46 @@
             align-items: center;
         }
 
+        .option-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+        }
+
+        .option-letter {
+            background-color: var(--border-color);
+            color: var(--text-main);
+            font-weight: 700;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
         .option-btn:hover:not(:disabled) {
             border-color: var(--secondary-color);
             background-color: #f0f9ff;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0, 163, 224, 0.1);
         }
 
+        /* Selected State (Before Submit) */
+        .option-btn.selected {
+            border-color: var(--secondary-color);
+            background-color: #e0f2fe;
+            box-shadow: 0 4px 10px rgba(0, 163, 224, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .option-btn.selected .option-letter {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        /* Correct / Wrong States (After Submit) */
         .option-btn.correct {
             background-color: var(--success-bg);
             border-color: var(--success);
@@ -159,11 +192,23 @@
             font-weight: 600;
         }
 
+        .option-btn.correct .option-letter {
+            background-color: var(--success);
+            color: white;
+        }
+
         .option-btn.wrong {
             background-color: var(--error-bg);
             border-color: var(--error);
             color: #991b1b;
             opacity: 0.8;
+            transform: translateY(0); /* Reset lift if selected was wrong */
+            box-shadow: none;
+        }
+
+        .option-btn.wrong .option-letter {
+            background-color: var(--error);
+            color: white;
         }
 
         .option-btn:disabled {
@@ -173,6 +218,7 @@
         .icon {
             font-size: 1.2rem;
             display: none;
+            margin-left: 10px;
         }
 
         .correct .icon.check { display: block; color: var(--success); }
@@ -233,14 +279,21 @@
             cursor: pointer;
             transition: all 0.3s ease;
             box-shadow: 0 4px 12px rgba(0, 163, 224, 0.3);
-            display: none;
             animation: fadeSlideIn 0.3s ease-out;
         }
 
-        .btn-main:hover {
+        .btn-main:hover:not(:disabled) {
             background-color: var(--primary-color);
             box-shadow: 0 6px 15px rgba(10, 58, 96, 0.3);
             transform: translateY(-2px);
+        }
+
+        .btn-main:disabled {
+            background-color: var(--border-color);
+            color: var(--text-muted);
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
         }
 
         /* Results */
@@ -288,6 +341,7 @@
             .quiz-container { padding: 25px; width: 95%; }
             .question-text { font-size: 1.15rem; }
             .option-btn { font-size: 0.95rem; padding: 15px; }
+            .option-letter { width: 28px; height: 28px; font-size: 0.9rem; }
         }
     </style>
 </head>
@@ -324,7 +378,7 @@
             </div>
             
             <div class="controls">
-                <button class="btn-main" id="next-btn" onclick="nextQuestion()">Next Question ➔</button>
+                <button class="btn-main" id="action-btn" disabled>Submit Answer</button>
             </div>
         </div>
 
@@ -434,13 +488,14 @@
 
         let currentQuestionIndex = 0;
         let score = 0;
+        let selectedOptionIndex = -1;
 
         const questionEl = document.getElementById('question');
         const optionsEl = document.getElementById('options');
         const progressTextEl = document.getElementById('progress-text');
         const progressBarEl = document.getElementById('progress-bar');
         const scoreTextEl = document.getElementById('score-text');
-        const nextBtn = document.getElementById('next-btn');
+        const actionBtn = document.getElementById('action-btn');
         const quizBlock = document.getElementById('quiz-block');
         const resultBlock = document.getElementById('result-block');
         const scoreDisplayEl = document.getElementById('score-display');
@@ -452,10 +507,16 @@
         const feedbackTitle = document.getElementById('feedback-title');
         const feedbackText = document.getElementById('feedback-text');
 
+        const optionLetters = ['A', 'B', 'C', 'D'];
+
         function loadQuestion() {
-            // Hide feedback and next button on new question
+            selectedOptionIndex = -1;
+            
+            // Reset feedback and action button
             feedbackContainer.style.display = 'none';
-            nextBtn.style.display = 'none';
+            actionBtn.textContent = 'Submit Answer';
+            actionBtn.disabled = true;
+            actionBtn.onclick = submitAnswer;
 
             // Restart animations
             questionEl.style.animation = 'none';
@@ -473,12 +534,15 @@
                 button.classList.add('option-btn');
                 
                 button.innerHTML = `
-                    <span>${option}</span>
+                    <div class="option-content">
+                        <div class="option-letter">${optionLetters[index]}</div>
+                        <span>${option}</span>
+                    </div>
                     <span class="icon check">✔</span>
                     <span class="icon cross">✖</span>
                 `;
                 
-                button.onclick = () => selectAnswer(index, button);
+                button.onclick = () => selectOption(index, button);
                 optionsEl.appendChild(button);
             });
 
@@ -488,15 +552,37 @@
             scoreTextEl.textContent = `Score: ${score}`;
         }
 
-        function selectAnswer(selectedIndex, selectedButton) {
+        function selectOption(index, selectedButton) {
+            // Prevent changing selection after submission
+            if (actionBtn.textContent !== 'Submit Answer') return;
+
+            const allButtons = optionsEl.querySelectorAll('.option-btn');
+            
+            // Remove 'selected' class from all
+            allButtons.forEach(btn => btn.classList.remove('selected'));
+            
+            // Add 'selected' to the clicked button
+            selectedButton.classList.add('selected');
+            selectedOptionIndex = index;
+
+            // Enable submit button
+            actionBtn.disabled = false;
+        }
+
+        function submitAnswer() {
+            if (selectedOptionIndex === -1) return;
+
             const currentQuestion = quizData[currentQuestionIndex];
             const allButtons = optionsEl.querySelectorAll('.option-btn');
             
-            // Disable all buttons to prevent multiple clicks
+            // Lock all buttons
             allButtons.forEach(btn => btn.disabled = true);
 
+            const selectedButton = allButtons[selectedOptionIndex];
+
             // Logic for right/wrong
-            if (selectedIndex === currentQuestion.correct) {
+            if (selectedOptionIndex === currentQuestion.correct) {
+                selectedButton.classList.remove('selected');
                 selectedButton.classList.add('correct');
                 score++;
                 scoreTextEl.textContent = `Score: ${score}`;
@@ -504,24 +590,27 @@
                 feedbackContainer.className = 'feedback-container success';
                 feedbackTitle.innerHTML = '✅ Correct!';
             } else {
+                selectedButton.classList.remove('selected');
                 selectedButton.classList.add('wrong');
-                // Auto-highlight the correct answer so the user knows what it was
+                
+                // Highlight the correct answer
                 allButtons[currentQuestion.correct].classList.add('correct');
                 
                 feedbackContainer.className = 'feedback-container error';
                 feedbackTitle.innerHTML = '❌ Incorrect';
             }
 
-            // Display the explanation pulled from the data
+            // Display the explanation
             feedbackText.textContent = currentQuestion.explanation;
             feedbackContainer.style.display = 'block';
 
-            // Update Progress bar visually
+            // Update Progress bar visually for completed question
             const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
             progressBarEl.style.width = `${progressPercentage}%`;
 
-            // Reveal the 'Next Question' button
-            nextBtn.style.display = 'block';
+            // Change Action Button to 'Next Question'
+            actionBtn.textContent = 'Next Question ➔';
+            actionBtn.onclick = nextQuestion;
         }
 
         function nextQuestion() {
