@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harmony AI Literacy & Privacy Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0A3A60; 
+            --primary-light: #125488;
+            --secondary-color: #00A3E0; 
+            --bg-gradient: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+            --success: #10b981;
+            --success-bg: #d1fae5;
+            --error: #ef4444;
+            --error-bg: #fee2e2;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 50px;
+        }
+
+        header {
+            width: 100%;
+            padding: 25px 0;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        header img {
+            max-width: 220px;
+            height: auto;
+            filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.05));
+        }
+
+        .quiz-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(10, 58, 96, 0.08), 0 5px 15px rgba(0,0,0,0.03);
+            width: 90%;
+            max-width: 750px;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Progress Bar */
+        .progress-wrapper {
+            margin-bottom: 30px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--secondary-color);
+            border-radius: 10px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Typography */
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+            line-height: 1.5;
+            animation: fadeSlideIn 0.4s ease-out;
+        }
+
+        /* Options */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            animation: fadeSlideIn 0.5s ease-out;
+        }
+
+        .option-btn {
+            background-color: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-size: 1.05rem;
+            font-family: inherit;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--secondary-color);
+            background-color: #f0f9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 163, 224, 0.1);
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg);
+            border-color: var(--success);
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--error-bg);
+            border-color: var(--error);
+            color: #991b1b;
+            opacity: 0.8;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .icon {
+            font-size: 1.2rem;
+            display: none;
+        }
+
+        .correct .icon.check { display: block; color: var(--success); }
+        .wrong .icon.cross { display: block; color: var(--error); }
+
+        /* Feedback Box */
+        .feedback-container {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 12px;
+            display: none;
+            animation: fadeSlideIn 0.4s ease-out;
+        }
+
+        .feedback-container.success {
+            background-color: var(--success-bg);
+            border: 1px solid var(--success);
+            color: #065f46;
+        }
+
+        .feedback-container.error {
+            background-color: var(--error-bg);
+            border: 1px solid var(--error);
+            color: #991b1b;
+        }
+
+        .feedback-title {
+            font-weight: 700;
+            font-size: 1.15rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .feedback-text {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 30px;
+            height: 50px; 
+        }
+
+        .btn-main {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            font-family: inherit;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 163, 224, 0.3);
+            display: none;
+            animation: fadeSlideIn 0.3s ease-out;
+        }
+
+        .btn-main:hover {
+            background-color: var(--primary-color);
+            box-shadow: 0 6px 15px rgba(10, 58, 96, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Results */
+        .result-container {
+            text-align: center;
+            display: none;
+            animation: fadeSlideIn 0.6s ease-out;
+            padding: 20px 0;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--bg-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            border: 6px solid var(--secondary-color);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .result-container h2 {
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .result-container p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+
+        /* Animations */
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .quiz-container { padding: 25px; width: 95%; }
+            .question-text { font-size: 1.15rem; }
+            .option-btn { font-size: 0.95rem; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="https://www.harmony-cr.com/wp-content/uploads/2019/06/Logo-Harmony-mobile.png" alt="Harmony Clinical Research Logo">
+    </header>
+
+    <div class="quiz-container">
+        
+        <div id="quiz-block">
+            <div class="progress-wrapper">
+                <div class="progress-header">
+                    <span id="progress-text">Question 1 of 15</span>
+                    <span id="score-text">Score: 0</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <h1>AI Literacy & Privacy Risk</h1>
+            <p class="subtitle">Test your knowledge on safe and ethical AI usage</p>
+
+            <div class="question-text" id="question">Question goes here</div>
+            
+            <div class="options-container" id="options">
+                </div>
+
+            <div class="feedback-container" id="feedback-container">
+                <div class="feedback-title" id="feedback-title">Title</div>
+                <div class="feedback-text" id="feedback-text">Explanation goes here.</div>
+            </div>
+            
+            <div class="controls">
+                <button class="btn-main" id="next-btn" onclick="nextQuestion()">Next Question ➔</button>
+            </div>
+        </div>
+
+        <div class="result-container" id="result-block">
+            <div class="score-circle">
+                <span id="score-display">0/15</span>
+            </div>
+            <h2 id="result-title">Great Job!</h2>
+            <p id="result-message">You have completed the AI Literacy & Privacy Risk quiz.</p>
+            <button class="btn-main" style="display: inline-block;" onclick="restartQuiz()">↻ Retake Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { 
+                question: "What is the core meaning of 'AI Literacy' in a professional setting?", 
+                options: ["Knowing how to code and build AI neural networks", "Confidently using AI tools while critically evaluating their risks, limits, and ethical impact", "Using AI to entirely automate and replace human employee tasks", "A purely theoretical understanding of Artificial Intelligence history"], 
+                correct: 1,
+                explanation: "AI Literacy isn't just about technical skills; it's about confidently navigating AI tools while critically evaluating their limitations and ethical impacts, ensuring compliance with established data protection principles."
+            },
+            { 
+                question: "Under the EU AI Act, which category do systems used for 'Social Scoring' or 'Real-time facial recognition in public spaces' fall into?", 
+                options: ["High Risk", "Limited Risk", "Minimal Risk", "Unacceptable Risk (Banned outright)"], 
+                correct: 3,
+                explanation: "Under the EU AI Act's risk-based approach, social scoring and real-time biometric surveillance in public spaces are classified as 'Unacceptable Risk' and are banned outright due to severe fundamental rights implications."
+            },
+            { 
+                question: "When interacting with public AI tools, what is a strict 'Don't' regarding data security?", 
+                options: ["Ask the AI to explain complex concepts", "Use the AI to brainstorm general ideas", "Input confidential, private, or proprietary information", "Request the AI to draft a general email template"], 
+                correct: 2,
+                explanation: "You must never input confidential, private, or proprietary data into public AI tools, as this can severely breach data protection regulations and expose sensitive organizational information to external models."
+            },
+            { 
+                question: "Which of the following is considered a crucial 'Do' when using AI at work?", 
+                options: ["Share confidential client data to get more personalized results", "Verify all AI outputs for accuracy before using them", "Bypass established acceptable AI usage policies to save time", "Rely on AI outputs for final business decisions alone"], 
+                correct: 1,
+                explanation: "Always verify all AI-generated outputs for accuracy before using them. AI models can hallucinate or produce non-compliant responses, making human oversight a strict necessity."
+            },
+            { 
+                question: "According to Acceptable AI Use Policies, how should intellectual property (IP) be handled in prompts?", 
+                options: ["Avoid sharing copyrighted materials in your prompts", "Share copyrighted materials freely if the prompt is private", "Ask the AI to duplicate copyrighted software code", "Claim all AI-generated content as original human IP"], 
+                correct: 0,
+                explanation: "To respect intellectual property rights and avoid infringement, you must explicitly avoid sharing copyrighted materials in your AI prompts."
+            },
+            { 
+                question: "What is the established rule regarding AI and automated decision-making for HR purposes?", 
+                options: ["It is highly recommended for increasing efficiency", "It requires no human oversight once calibrated", "No AI-based automated hiring or performance decisions should be made without oversight", "It is considered Minimal Risk under current guidelines"], 
+                correct: 2,
+                explanation: "Automated decision-making for HR purposes, like hiring or performance reviews, presents significant legal and ethical risks. No such decisions should ever be made without clear human oversight."
+            },
+            { 
+                question: "What is the maximum penalty for non-compliance with the EU AI Act?", 
+                options: ["A written warning and a 6-month suspension", "Up to €10M or 2% of global annual turnover", "Up to €35M or 7% of global annual turnover, whichever is higher", "Immediate shutdown of digital operations"], 
+                correct: 2,
+                explanation: "Non-compliance with the EU AI Act can result in severe financial penalties—up to €35M or 7% of global annual turnover, whichever is higher, establishing a rigorous enforcement mechanism much like the GDPR."
+            },
+            { 
+                question: "Which core principle of the EU AI Act ensures that humans maintain clear responsibility chains for AI outputs?", 
+                options: ["Explainability", "Accountability", "Fairness", "Transparency"], 
+                correct: 1,
+                explanation: "Accountability is the core principle ensuring that humans oversee AI systems and maintain clear chains of responsibility for all AI outputs, preventing automated decisions from going unchecked."
+            },
+            { 
+                question: "What is a major risk of copying and pasting AI-generated content without review?", 
+                options: ["The AI platform will charge you a premium fee", "It can damage your reputation due to laziness, dishonesty, or hallucinations", "The AI will lock your account for over-usage", "The content is automatically flagged by government regulators"], 
+                correct: 1,
+                explanation: "Copying and pasting AI-generated content without human review can severely damage your professional reputation due to laziness, inaccuracy, or the inclusion of AI hallucinations."
+            },
+            { 
+                question: "Which of the following is categorized as a 'High Risk' AI system requiring strict compliance?", 
+                options: ["Email spam filtering", "Resume screening and job interview analysis", "Basic customer service chatbots", "Meeting transcription software"], 
+                correct: 1,
+                explanation: "AI systems used for employment purposes, such as resume screening and job interview analysis, are classified as 'High Risk' because they directly impact individuals' livelihoods and require strict regulatory compliance."
+            },
+            { 
+                question: "When creating a prompt, what is a common mistake that can make content sound generic or robotic?", 
+                options: ["Providing specific and contextual background instructions", "Relying heavily on overused AI phrases like 'Delve' or 'In the rapidly evolving landscape of...'", "Defining the target audience clearly", "Assigning a specific persona or role to the AI"], 
+                correct: 1,
+                explanation: "Relying on common AI buzzwords like 'Delve' or 'In the rapidly evolving landscape' makes text sound robotic and generic, which can harm your credibility, especially in expert or legal communications."
+            },
+            { 
+                question: "What is a 'System Prompt' in the context of Large Language Models?", 
+                options: ["The button you click to initialize the AI system", "A hidden instruction that defines how the AI behaves and can override user inputs", "The standard error message when an AI encounters a bug", "The final output block generated by the AI"], 
+                correct: 1,
+                explanation: "A system prompt acts as the invisible boss of the GPT. It is a hidden set of instructions that dictates the AI's behavior, tone, and role, taking priority over standard user inputs."
+            },
+            { 
+                question: "According to effective prompting best practices, what should a comprehensive checklist for every prompt include?", 
+                options: ["Audience, format/length, required context, and AI role", "Passwords, usernames, and corporate server details", "Project budget, timeline, and human resources", "Font size, color palette, and layout spacing"], 
+                correct: 0,
+                explanation: "A comprehensive prompt checklist should always define the audience, the desired format or length, the necessary context, and the specific role the AI should adopt."
+            },
+            { 
+                question: "Under the EU AI Act's risk-based approach, what category do everyday tools like email filtering and basic document classification fall into?", 
+                options: ["High Risk", "Unacceptable Risk", "Minimal Risk", "Limited Risk"], 
+                correct: 2,
+                explanation: "Everyday AI applications like email filtering and basic document classification pose minimal threat to fundamental rights and are therefore categorized as 'Minimal Risk'."
+            },
+            { 
+                question: "Why is it critically important to 'Humanize' your AI outputs, especially in expert or legal contexts?", 
+                options: ["Because AI cannot physically comprehend legal terminology", "To ensure the content doesn't sound robotic, which can harm your professional credibility", "Because all unmodified AI output is automatically copyrighted by the tool creator", "To intentionally make the text longer and more complex for regulatory review"], 
+                correct: 1,
+                explanation: "Humanizing outputs ensures the text doesn't sound robotic or generic. In expert contexts, failing to humanize AI text can undermine your professional credibility and obscure critical nuances."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const progressTextEl = document.getElementById('progress-text');
+        const progressBarEl = document.getElementById('progress-bar');
+        const scoreTextEl = document.getElementById('score-text');
+        const nextBtn = document.getElementById('next-btn');
+        const quizBlock = document.getElementById('quiz-block');
+        const resultBlock = document.getElementById('result-block');
+        const scoreDisplayEl = document.getElementById('score-display');
+        const resultTitleEl = document.getElementById('result-title');
+        const resultMessageEl = document.getElementById('result-message');
+        
+        // Feedback elements
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+
+        function loadQuestion() {
+            // Hide feedback and next button on new question
+            feedbackContainer.style.display = 'none';
+            nextBtn.style.display = 'none';
+
+            // Restart animations
+            questionEl.style.animation = 'none';
+            optionsEl.style.animation = 'none';
+            void questionEl.offsetWidth; 
+            questionEl.style.animation = 'fadeSlideIn 0.4s ease-out';
+            optionsEl.style.animation = 'fadeSlideIn 0.5s ease-out';
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            questionEl.textContent = currentQuestion.question;
+            optionsEl.innerHTML = '';
+            
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.classList.add('option-btn');
+                
+                button.innerHTML = `
+                    <span>${option}</span>
+                    <span class="icon check">✔</span>
+                    <span class="icon cross">✖</span>
+                `;
+                
+                button.onclick = () => selectAnswer(index, button);
+                optionsEl.appendChild(button);
+            });
+
+            const progressPercentage = ((currentQuestionIndex) / quizData.length) * 100;
+            progressBarEl.style.width = `${progressPercentage}%`;
+            progressTextEl.textContent = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+            scoreTextEl.textContent = `Score: ${score}`;
+        }
+
+        function selectAnswer(selectedIndex, selectedButton) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const allButtons = optionsEl.querySelectorAll('.option-btn');
+            
+            // Disable all buttons to prevent multiple clicks
+            allButtons.forEach(btn => btn.disabled = true);
+
+            // Logic for right/wrong
+            if (selectedIndex === currentQuestion.correct) {
+                selectedButton.classList.add('correct');
+                score++;
+                scoreTextEl.textContent = `Score: ${score}`;
+                
+                feedbackContainer.className = 'feedback-container success';
+                feedbackTitle.innerHTML = '✅ Correct!';
+            } else {
+                selectedButton.classList.add('wrong');
+                // Auto-highlight the correct answer so the user knows what it was
+                allButtons[currentQuestion.correct].classList.add('correct');
+                
+                feedbackContainer.className = 'feedback-container error';
+                feedbackTitle.innerHTML = '❌ Incorrect';
+            }
+
+            // Display the explanation pulled from the data
+            feedbackText.textContent = currentQuestion.explanation;
+            feedbackContainer.style.display = 'block';
+
+            // Update Progress bar visually
+            const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBarEl.style.width = `${progressPercentage}%`;
+
+            // Reveal the 'Next Question' button
+            nextBtn.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizBlock.style.display = 'none';
+            resultBlock.style.display = 'block';
+            scoreDisplayEl.textContent = `${score}/${quizData.length}`;
+            
+            const percentage = (score / quizData.length) * 100;
+            if (percentage >= 80) {
+                resultTitleEl.textContent = "Outstanding!";
+                resultMessageEl.textContent = "You have a superb grasp on AI literacy and privacy risks.";
+            } else if (percentage >= 50) {
+                resultTitleEl.textContent = "Good Effort!";
+                resultMessageEl.textContent = "You know the basics, but there's room to review some key AI safety concepts.";
+            } else {
+                resultTitleEl.textContent = "Keep Learning!";
+                resultMessageEl.textContent = "It looks like you might want to review the presentation again to ensure safe AI usage.";
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            quizBlock.style.display = 'block';
+            resultBlock.style.display = 'none';
+            progressBarEl.style.width = '0%';
+            loadQuestion();
+        }
+
+        // Initialize quiz
+        loadQuestion();
+    </script>
+</body>
+</html>
